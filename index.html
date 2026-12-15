@@ -243,7 +243,7 @@ function cartaoAvulsas(){
 }
 const abertas = () => S.tarefas.filter(t=>!t.feito).sort((a,b)=>(a.data||"9").localeCompare(b.data||"9"));
 const kpi = (nome,valor,meta,fmt=String) => `<div class="card kpi"><small>${nome}</small><b>${fmt(valor)}</b><small>${meta>0?"meta "+fmt(meta):"sem meta definida"}</small><div class="bar"><i style="width:${pct(valor,meta)}%"></i></div></div>`;
-const kpis = () => `<div class="grid">${kpi("Faturamento",soma("faturamento"),S.metas.faturamento,brl)}${kpi("Vendas",soma("vendas"),S.metas.vendas)}${kpi("Reuniões",soma("reunioes"),S.metas.reunioes)}${kpi("Leads",soma("leads"),S.metas.leads)}${kpi("Mídia investida",soma("investimento"),S.metas.investimento,brl)}</div>`;
+const kpis = () => `<div class="grid">${kpi("Faturamento",soma("faturamento"),S.metas.faturamento,brl)}${kpi("Vendas",soma("vendas"),S.metas.vendas)}${kpi("Reuniões realizadas",soma("reunioes"),S.metas.reunioes)}${kpi("Oportunidades (SQL)",soma("qualificados"),S.metas.qualificados)}${kpi("Leads",soma("leads"),S.metas.leads)}${kpi("Investimento",soma("investimento"),S.metas.investimento,brl)}</div>`;
 const del = (lista,id) => `<button class="x" data-del="${lista}" data-id="${esc(id)}" aria-label="Excluir">×</button>`;
 const link = u => /^https?:\/\//i.test(u||"") ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Abrir</a>` : "";
 const form = (lista,campos,botao="Adicionar") => `<form class="add" data-add="${lista}">${campos}<button class="btn">${botao}</button></form>`;
@@ -353,7 +353,7 @@ function grafico(){
 }
 const ORIGENS=[["Reativação da base","#1B4332"],["Masterclass","#C68B35"],["Anúncio","#3D2B1F"],["Indicação","#7C9A6E"],["Outro","#B9A68C"],["Sem origem","#D9CDB8"]];
 function barras(){
- const itens=[["Faturamento","faturamento",brl],["Vendas","vendas",String],["Reuniões","reunioes",String],["Leads","leads",String],["Mídia","investimento",brl]];
+ const itens=[["Faturamento","faturamento",brl],["Vendas","vendas",String],["Reuniões","reunioes",String],["Oportunidades (SQL)","qualificados",String],["Leads","leads",String],["Investimento","investimento",brl]];
  return `<div class="colunas">${itens.map(([n,k,f])=>{ const v=soma(k), m=+S.metas[k]||0, top=Math.max(v,m)||1;
   return `<div><div class="par"><i style="height:${v/top*100}%;background:var(--green)" title="Realizado: ${f(v)}"></i><i style="height:${m/top*100}%;background:var(--gold)" title="Meta: ${f(m)}"></i></div><b>${n}</b><span>${f(v)}</span><span class="muted">${m?"de "+f(m):"sem meta"}</span></div>`; }).join("")}</div><p class="muted">Verde: realizado · Dourado: meta. Cada indicador usa a própria escala.</p>`;
 }
@@ -363,8 +363,12 @@ function setores(campo,fmt){
  let ac=0; const g=fatias.map(([,c,v])=>`${c} ${ac/total*100}% ${(ac+=v)/total*100}%`).join(",");
  return `<div class="pizza"><div class="disco" style="background:conic-gradient(${g})" role="img" aria-label="Distribuição por origem"></div><ul>${fatias.map(([n,c,v])=>`<li><i style="background:${c}"></i>${n}: <b>${fmt(v)}</b> (${Math.round(v/total*100)}%)</li>`).join("")}</ul></div>`;
 }
-const ETAPAS=[["impressoes","Impressões"],["cliques","Cliques"],["leads","Leads"],["qualificados","Leads qualificados"],["reunioes","Reuniões"],["propostas","Propostas"],["vendas","Vendas"]];
-const METAS=[...ETAPAS,["faturamento","Faturamento (R$)"],["investimento","Mídia (R$)"]];
+const ETAPAS=[["leads","Leads"],["qualificados","Oportunidades (SQL)"],["reunioes","Reuniões realizadas"],["vendas","Vendas"]];
+const METAS=[["investimento","Investimento (R$)"],...ETAPAS,["faturamento","Faturamento (R$)"]];
+const cacDe=(i,v)=>v>0?i/v:0, cacVgvDe=(i,f)=>f>0?i/f*100:0;
+const vCac=()=>cacDe(soma("investimento"),soma("vendas")), mCac=()=>cacDe(+S.metas.investimento||0,+S.metas.vendas||0);
+const vCv=()=>cacVgvDe(soma("investimento"),soma("faturamento")), mCv=()=>cacVgvDe(+S.metas.investimento||0,+S.metas.faturamento||0);
+const brl0=v=>v?brl(v):"-", pct0=v=>v?num(v)+"%":"-";
 const num=n=>(+n||0).toLocaleString("pt-BR",{maximumFractionDigits:1});
 const taxa=(a,b)=>b>0?num(a/b*100)+"%":"-";
 function celulas(k){
@@ -372,17 +376,18 @@ function celulas(k){
  return {r:num(v), p:m?Math.round(v/m*100)+"%":"-", cm:ant&&m?taxa(m,+S.metas[ant]||0):"-", cr:ant?taxa(v,soma(ant)):"-"};
 }
 const desenhoFunil=()=>ETAPAS.map(([k,n],i)=>`<div style="width:${100-i*10}%;opacity:${1-i*.05}"><b>${n}</b>: ${num(soma(k))}${+S.metas[k]?" de "+num(S.metas[k]):""}</div>`).join("");
-const premissas=()=>({ticket:4000,fech:25,lr:20,cl:10,...S.premissas});
+const premissas=()=>({ticket:4000,fech:25,ro:65,lo:30,...S.premissas});
 function funil(){
  const pr=premissas(), campo=(k,n)=>`<label>${n}<input type="number" min="0" step="any" data-prem="${k}" value="${esc(pr[k])}"></label>`;
  return `<div class="card"><h2>Funil de meta</h2><div class="funil" id="funil">${desenhoFunil()}</div>
- <div class="scroll"><table><tr><th>Etapa</th><th>Meta</th><th>Realizado</th><th>Atingido</th><th>Conversão meta</th><th>Conversão real</th></tr>${METAS.map(([k,n])=>{ const c=celulas(k); return `<tr><td><b>${n}</b></td><td><input type="number" min="0" step="any" data-meta="${k}" value="${+S.metas[k]||""}" placeholder="Inserir" aria-label="Meta de ${n}" style="width:120px"></td><td id="r-${k}">${c.r}</td><td id="p-${k}">${c.p}</td><td id="cm-${k}">${c.cm}</td><td id="cr-${k}">${c.cr}</td></tr>`; }).join("")}</table></div>
+ <div class="scroll"><table><tr><th>Métrica</th><th>Meta</th><th>Realizado</th><th>Atingido</th><th>Conversão meta</th><th>Conversão real</th></tr>${METAS.map(([k,n])=>{ const c=celulas(k); return `<tr><td><b>${n}</b></td><td><input type="number" min="0" step="any" data-meta="${k}" value="${+S.metas[k]||""}" placeholder="Inserir" aria-label="Meta de ${n}" style="width:120px"></td><td id="r-${k}">${c.r}</td><td id="p-${k}">${c.p}</td><td id="cm-${k}">${c.cm}</td><td id="cr-${k}">${c.cr}</td></tr>`; }).join("")}<tr><td><b>CAC</b><br><small class="muted">Investimento ÷ vendas</small></td><td id="d-cac-m">${brl0(mCac())}</td><td id="d-cac-r">${brl0(vCac())}</td><td>-</td><td>-</td><td>-</td></tr><tr><td><b>CAC / VGV</b><br><small class="muted">Investimento ÷ faturamento</small></td><td id="d-cv-m">${pct0(mCv())}</td><td id="d-cv-r">${pct0(vCv())}</td><td>-</td><td>-</td><td>-</td></tr></table></div>
  <h3 style="margin-top:16px">Calcular a partir do faturamento</h3><p class="muted">Usa a meta de faturamento acima. As taxas são hipóteses: ajuste com os números reais.</p>
- <div class="premissas">${campo("ticket","Ticket médio (R$)")}${campo("fech","Reunião → venda (%)")}${campo("lr","Lead → reunião (%)")}${campo("cl","Clique → lead (%)")}<button class="btn" data-calc="1">Calcular metas</button></div></div>`;
+ <div class="premissas">${campo("ticket","Ticket médio (R$)")}${campo("fech","Reunião → venda (%)")}${campo("ro","Oportunidade → reunião (%)")}${campo("lo","Lead → oportunidade (%)")}<button class="btn" data-calc="1">Calcular metas</button></div></div>`;
 }
 function atualizaResumo(){
  $("#resumo").innerHTML=resumo(); $("#funil").innerHTML=desenhoFunil();
  METAS.forEach(([k])=>Object.entries(celulas(k)).forEach(([c,v])=>$("#"+c+"-"+k).textContent=v));
+ $("#d-cac-m").textContent=brl0(mCac()); $("#d-cac-r").textContent=brl0(vCac()); $("#d-cv-m").textContent=pct0(mCv()); $("#d-cv-r").textContent=pct0(vCv());
 }
 const resumo=()=>`${kpis()}<div class="card"><h2>Realizado x meta por indicador</h2>${barras()}</div>`;
 function resultados(){
@@ -390,9 +395,9 @@ function resultados(){
  return `<div id="resumo" style="display:grid;gap:18px">${resumo()}</div>
  ${funil()}
  <div class="two"><div class="card"><h2>Faturamento por origem</h2>${setores("faturamento",brl)}</div><div class="card"><h2>Leads por origem</h2>${setores("leads",String)}</div></div>
- <div class="two"><div class="card"><h2>Evolução do faturamento</h2>${grafico()}<p>Custo por lead: <b>${ld&&inv?brl(inv/ld):"sem dados"}</b> · Mídia por venda: <b>${v&&inv?brl(inv/v):"sem dados"}</b></p></div>
- <div class="card"><h2>Lançar resultados</h2><p class="muted">Informe só o que aconteceu desde o último lançamento.</p>${form("lancamentos",inp("data","Data","date")+sel("origem",ORIGENS.slice(0,-1).map(o=>o[0]))+inp("investimento","Mídia (R$)","number",false)+ETAPAS.filter(e=>e[0]!=="vendas").map(([k,n])=>inp(k,n,"number",false)).join("")+inp("vendas","Vendas","number",false)+inp("faturamento","Faturamento (R$)","number",false),"Lançar")}
- ${[...S.lancamentos].reverse().map(l=>`<div class="row"><div><b>${br(l.data)}</b> · ${esc(l.origem||"Sem origem")} · ${brl(l.faturamento)} · ${+l.vendas||0} vendas · ${+l.reunioes||0} reuniões · ${+l.leads||0} leads · mídia ${brl(l.investimento)}</div>${del("lancamentos",l.id)}</div>`).join("")}</div></div>
+ <div class="two"><div class="card"><h2>Evolução do faturamento</h2>${grafico()}<p>Custo por lead: <b>${ld&&inv?brl(inv/ld):"sem dados"}</b> · CAC: <b>${v&&inv?brl(inv/v):"sem dados"}</b> · CAC/VGV: <b>${soma("faturamento")&&inv?num(vCv())+"%":"sem dados"}</b></p></div>
+ <div class="card"><h2>Lançar resultados</h2><p class="muted">Informe só o que aconteceu desde o último lançamento.</p>${form("lancamentos",inp("data","Data","date")+sel("origem",ORIGENS.slice(0,-1).map(o=>o[0]))+inp("investimento","Investimento (R$)","number",false)+ETAPAS.filter(e=>e[0]!=="vendas").map(([k,n])=>inp(k,n,"number",false)).join("")+inp("vendas","Vendas","number",false)+inp("faturamento","Faturamento (R$)","number",false),"Lançar")}
+ ${[...S.lancamentos].reverse().map(l=>`<div class="row"><div><b>${br(l.data)}</b> · ${esc(l.origem||"Sem origem")} · ${brl(l.faturamento)} · ${+l.vendas||0} vendas · ${+l.reunioes||0} reuniões · ${+l.qualificados||0} SQL · ${+l.leads||0} leads · investimento ${brl(l.investimento)}</div>${del("lancamentos",l.id)}</div>`).join("")}</div></div>
  <div class="card"><h2>Relatórios</h2>${S.relatorios.map(r=>`<div class="row"><div><b>${esc(r.titulo)}</b> <small class="muted">${br(r.data)}</small><br>${esc(r.resumo)} ${link(r.url)}</div>${del("relatorios",r.id)}</div>`).join("")||nada("Os relatórios semanais aparecem aqui quando houver dados.")}
  ${form("relatorios",inp("titulo","Título")+inp("data","Data","date")+inp("resumo","Resumo","text",false)+inp("url","Link (https://)","url",false))}</div>`;
 }
@@ -444,9 +449,9 @@ $("#main").addEventListener("submit", async e=>{
 $("#main").addEventListener("click", async e=>{
  const d=e.target.dataset;
  if(d.calc){ const p=premissas(), f=+S.metas.faturamento||0;
-  if(!f||!(p.ticket>0&&p.fech>0&&p.lr>0&&p.cl>0)) return toast("Preencha o faturamento e as quatro premissas.");
-  const v=Math.ceil(f/p.ticket), r=Math.ceil(v*100/p.fech), l=Math.ceil(r*100/p.lr);
-  Object.assign(S.metas,{vendas:v,reunioes:r,leads:l,cliques:Math.ceil(l*100/p.cl)}); salvar(); toast("Metas calculadas."); }
+  if(!f||!(p.ticket>0&&p.fech>0&&p.ro>0&&p.lo>0)) return toast("Preencha o faturamento e as quatro premissas.");
+  const v=Math.ceil(f/p.ticket), r=Math.ceil(v*100/p.fech), q=Math.ceil(r*100/p.ro), l=Math.ceil(q*100/p.lo);
+  Object.assign(S.metas,{vendas:v,reunioes:r,qualificados:q,leads:l}); salvar(); toast("Metas calculadas."); }
  if(d.info){ e.target.focus(); return; }
  if(d.del && !e.target.classList.contains("sure")){ const b=e.target; b.classList.add("sure"); b.textContent="Excluir?"; setTimeout(()=>{ b.classList.remove("sure"); b.textContent="×"; },3000); return; }
  if(d.del){ const it=S[d.del].find(x=>x.id===d.id); if(it?.path && !DEMO) await sb.storage.from("arquivos").remove([it.path]); S[d.del]=S[d.del].filter(x=>x.id!==d.id); salvar(); }
