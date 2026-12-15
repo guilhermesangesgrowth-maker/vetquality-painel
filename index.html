@@ -102,7 +102,7 @@ button.ev{display:block;width:100%;text-align:left;border:0;cursor:pointer;font-
 .sem{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:5px;background:#fff}
 .sem.today{border:2px solid var(--gold)}.sem.vac{background:#EFE7DA}.sem .ev{font-size:12px;height:auto;padding:3px 6px}
 dialog{margin:auto;width:min(520px,calc(100vw - 24px));border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--brown);padding:20px}
-dialog::backdrop{background:#0007}#df,#df label,.so-tarefa{display:grid;gap:8px}#df label{gap:3px;font-size:12px;color:var(--muted)}.so-tarefa[hidden]{display:none}
+dialog::backdrop{background:#0007}#df,#df label,.so-tarefa{display:grid;gap:8px}#df label{gap:3px;font-size:12px;color:var(--muted)}.so-tarefa[hidden],#df label[hidden]{display:none}
 .ice{grid-column:1/-1;display:grid;gap:6px}.ice select{width:72px}.ice table{min-width:560px}
 .ouvir{border:0;background:none;color:var(--green);font-size:12px;font-weight:600;cursor:pointer;padding-top:4px}
 @media(max-width:860px){.cal button.ev{font-size:0;height:6px;padding:0}}
@@ -239,7 +239,7 @@ const etiqueta=x=>`<span class="etq tg-${slug(x.tag)}">${esc(x.tag||"Outro")}</s
 const campos=()=>sel("tag",TAGS,"Tag")+sel("resp",RESP,"Responsável");
 function cartaoAvulsas(){
  const l=[...S.avulsas].sort((a,b)=>!!a.feito-!!b.feito);
- return `<div class="card"><h2>Lista de tarefas</h2><p class="muted">Ideias e pendências sem data. Ao abrir um item e definir a data, ele vai para o calendário.</p><div style="max-height:360px;overflow:auto">${l.map(a=>`<div class="row ${a.feito?"done":""}"><input type="checkbox" data-avulsa="${esc(a.id)}" ${a.feito?"checked":""} aria-label="Concluir"><div><button type="button" class="abrir" data-abrir="avulsas:${esc(a.id)}">${esc(a.titulo)}</button></div>${etiqueta(a)}${del("avulsas",a.id)}</div>`).join("")||nada("Nenhum item.")}</div>${form("avulsas",inp("titulo","Novo item")+campos())}</div>`;
+ return `<div class="card"><h2>Lista de tarefas</h2><p class="muted">Pendências pontuais, sem data e sem ligação com a agenda. O que tem data fica na agenda.</p><div style="max-height:360px;overflow:auto">${l.map(a=>`<div class="row ${a.feito?"done":""}"><input type="checkbox" data-avulsa="${esc(a.id)}" ${a.feito?"checked":""} aria-label="Concluir"><div><button type="button" class="abrir" data-abrir="avulsas:${esc(a.id)}">${esc(a.titulo)}</button></div>${etiqueta(a)}${del("avulsas",a.id)}</div>`).join("")||nada("Nenhum item.")}</div>${form("avulsas",inp("titulo","Novo item")+campos())}</div>`;
 }
 const abertas = () => S.tarefas.filter(t=>!t.feito).sort((a,b)=>(a.data||"9").localeCompare(b.data||"9"));
 const kpi = (nome,valor,meta,fmt=String) => `<div class="card kpi"><small>${nome}</small><b>${fmt(valor)}</b><small>${meta>0?"meta "+fmt(meta):"sem meta definida"}</small><div class="bar"><i style="width:${pct(valor,meta)}%"></i></div></div>`;
@@ -485,12 +485,12 @@ function abrir(lista,id){
  $("#dtipo").textContent={tarefas:"Tarefa",avulsas:"Item da lista de tarefas",eventos:"Evento"}[lista];
  ["titulo","data","descricao","url"].forEach(n=>v(n,x[n]));
  f.elements.tag.innerHTML=TAGS.map(o=>`<option>${o}</option>`).join(""); f.elements.resp.innerHTML=RESP.map(o=>`<option>${o}</option>`).join(""); v("tag",x.tag||"Outro"); v("resp",x.resp||"GS Growth"); v("status",x.feito?"Concluída":x.status||"Aberta");
- f.querySelector(".so-tarefa").hidden=lista==="eventos";
+ f.querySelector(".so-tarefa").hidden=lista==="eventos"; f.elements.data.closest("label").hidden=lista==="avulsas";
  $("#dlink").innerHTML=link(x.url); $("#dexcluir").textContent="Excluir"; $("#det").showModal();
 }
 $("#dfechar").onclick=()=>$("#det").close();
 $("#df").onsubmit=e=>{ e.preventDefault(); const [l,id]=aberto, x=S[l].find(i=>i.id===id), d=Object.fromEntries(new FormData(e.target));
- if(x){ Object.assign(x,{titulo:d.titulo,data:d.data,descricao:d.descricao,url:d.url,tag:d.tag,resp:d.resp}); if(l!=="eventos") Object.assign(x,{status:d.status,feito:d.status==="Concluída"}); if(l==="avulsas"&&d.data){ S.avulsas=S.avulsas.filter(i=>i.id!==id); S.tarefas.push(x); } salvar(); }
+ if(x){ Object.assign(x,{titulo:d.titulo,data:l==="avulsas"?"":d.data,descricao:d.descricao,url:d.url,tag:d.tag,resp:d.resp}); if(l!=="eventos") Object.assign(x,{status:d.status,feito:d.status==="Concluída"}); salvar(); }
  $("#det").close(); };
 $("#dexcluir").onclick=e=>{ if(e.target.textContent==="Excluir"){ e.target.textContent="Confirmar exclusão"; return; }
  const [l,id]=aberto; S[l]=S[l].filter(i=>i.id!==id); $("#det").close(); salvar(); };
