@@ -341,8 +341,7 @@ function inicio(){
  const dias = Math.max(0, Math.ceil((new Date(S.prazo.fim+"T23:59")-new Date())/864e5));
  const lista = [...abertas(), ...S.tarefas.filter(t=>t.feito)];
  return `${kpis()}<p class="muted">${dias} dias até ${br(S.prazo.fim)} · ${S.tarefas.filter(t=>t.feito).length} de ${S.tarefas.length} tarefas concluídas</p>
- <div class="two"><div class="coluna"><div class="card"><h2>Tarefas</h2><div style="max-height:520px;overflow:auto">${lista.map(t=>`<div class="row ${t.feito?"done":t.data&&t.data<hoje()?"late":""}"><input type="checkbox" data-check="${esc(t.id)}" ${t.feito?"checked":""} aria-label="Concluir"><div><button type="button" class="abrir" data-abrir="tarefas:${esc(t.id)}">${esc(t.titulo)}</button><br><small class="muted">${br(t.data)}</small> ${etiqueta(t)}</div><span class="tag">${esc(t.resp)}</span>${del("tarefas",t.id)}</div>`).join("")||nada("Nenhuma tarefa. Adicione abaixo ou importe os dados iniciais.")}</div>
- ${form("tarefas",inp("titulo","Nova tarefa")+inp("data","Data","date",false)+campos())}</div>${cartaoAvulsas()}</div>
+ <div class="two"><div class="coluna">${cartaoAvulsas()}</div>
  <div class="card"><h2>Calendário</h2>${calendario()}<p class="muted">A cor indica a tag · ◆ evento · Fundo escuro: férias</p>${form("eventos",inp("titulo","Novo evento")+inp("data","Data","date")+campos(),"Agendar")}</div></div>`;
 }
 function grafico(){
