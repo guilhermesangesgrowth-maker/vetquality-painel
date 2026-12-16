@@ -417,7 +417,19 @@ function arquivos(pasta){
  return `<div class="card"><h2>Arquivos</h2>${arqs.map(a=>`<div class="row"><div><b>${esc(a.titulo)}</b></div>${a.path?`<button class="btn ghost" data-baixar="${esc(a.path)}">Baixar</button>`:link(a.url)}${del("arquivos",a.id)}</div>`).join("")||nada("Nenhum arquivo nesta pasta.")}
  ${form("arquivos",`<input type="hidden" name="pasta" value="${pasta}">`+inp("titulo","Nome do arquivo")+inp("url","Link do Drive (https://)","url",false)+(DEMO?"":`<input type="file" name="arquivo" aria-label="Enviar arquivo">`))}</div>`;
 }
-const telaDiagnostico = () => diagnostico() + arquivos("Diagnóstico e plano de growth");
+const docs = {};
+const docPlano = () => [...S.arquivos].reverse().find(a=>a.pasta==="Diagnóstico e plano de growth" && a.path && /\.html?$/i.test(a.path));
+function documento(){
+ const a=!DEMO && docPlano(); if(!a) return "";
+ return `<div class="card"><h2>${esc(a.titulo)}</h2><iframe id="doc" data-path="${esc(a.path)}" title="${esc(a.titulo)}" sandbox="allow-popups allow-popups-to-escape-sandbox" style="display:block;width:100%;height:80vh;border:1px solid var(--line);border-radius:12px;background:#FBF9F4"></iframe></div>`;
+}
+async function mostraDoc(){
+ const f=$("#doc"); if(!f) return; const p=f.dataset.path;
+ if(!docs[p]){ const {data,error}=await sb.storage.from("arquivos").download(p); if(error) return toast("Não foi possível abrir o documento: "+error.message);
+  docs[p]=(await data.text()).replace("<head>",'<head><base href="about:srcdoc">').replace(/href="http/g,'target="_blank" rel="noopener noreferrer" href="http'); }
+ f.srcdoc=docs[p];
+}
+const telaDiagnostico = () => documento() + diagnostico() + arquivos("Diagnóstico e plano de growth");
 function ia(){
  const campo=(r,k,ph)=>`<td><textarea rows="3" data-ia="${esc(r.id)}" data-k="${k}" aria-label="${ph}" placeholder="${ph}">${esc(r[k])}</textarea></td>`;
  const op=(r,k,list,label)=>`<td><select data-ia="${esc(r.id)}" data-k="${k}" aria-label="${label}">${list.map(([v,t])=>`<option value="${v}" ${v===r[k]?"selected":""}>${t}</option>`).join("")}</select></td>`;
@@ -431,7 +443,7 @@ function conexoes(){
 const TELAS={inicio:["Início",inicio],diagnostico:["Diagnóstico e plano de growth",telaDiagnostico],resultados:["Resultados",resultados],repositorio:["Repositório",repositorio],ia:["Mapa de IA",ia],conexoes:["Integrações",conexoes]};
 function render(){
  const k = TELAS[location.hash.slice(1)] ? location.hash.slice(1) : "inicio";
- $("#title").textContent=TELAS[k][0]; $("#main").innerHTML=TELAS[k][1]();
+ $("#title").textContent=TELAS[k][0]; $("#main").innerHTML=TELAS[k][1](); mostraDoc();
  document.querySelectorAll("aside a").forEach(a=>a.classList.toggle("on",a.hash==="#"+k));
 }
 
