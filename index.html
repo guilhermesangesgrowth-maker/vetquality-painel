@@ -163,7 +163,7 @@ dialog::backdrop{background:#0007}#df,#df label,.so-tarefa{display:grid;gap:8px}
 </g></symbol></svg>
  <button id="fab" aria-label="Abrir a AntonIA, assistente de IA"><svg class="av" width="44" height="44" aria-hidden="true"><use href="#antonia"/></svg><span>AntonIA</span></button>
  <section id="chat" class="hidden" aria-label="AntonIA, assistente de IA">
-  <header><div class="quem"><svg class="av" width="42" height="42" aria-hidden="true"><use href="#antonia"/></svg><div><h3>AntonIA</h3><small class="muted">Agrônoma virtual · IA</small></div></div><span><label class="muted"><input type="checkbox" id="speak" style="width:auto"> ler em voz alta</label> <button class="x" id="closeChat" aria-label="Fechar">×</button></span></header>
+  <header><div class="quem"><svg class="av" width="42" height="42" aria-hidden="true"><use href="#antonia"/></svg><div><h3>AntonIA</h3><small class="muted">Assistente de IA</small></div></div><span><label class="muted"><input type="checkbox" id="speak" style="width:auto"> ler em voz alta</label> <button class="x" id="closeChat" aria-label="Fechar">×</button></span></header>
   <div id="msgs"></div>
   <form id="cf"><input id="q" placeholder="Pergunte à AntonIA" aria-label="Pergunta" autocomplete="off"><button type="button" class="btn ghost" id="mic" aria-label="Perguntar por voz">🎤</button><button class="btn">Enviar</button></form>
  </section>
@@ -554,7 +554,7 @@ async function perguntar(q,porVoz){
  r.textContent=t; r.scrollIntoView();
  if("speechSynthesis" in window){ const b=document.createElement("button"); b.type="button"; b.className="ouvir"; b.textContent="▶ Ouvir"; b.onclick=()=>falar(t); r.append(document.createElement("br"),b); if(porVoz||$("#speak").checked) falar(t); }
 }
-$("#fab").onclick=()=>{ $("#chat").classList.toggle("hidden"); if(!$("#msgs").children.length) msg("Oi! Sou a AntonIA, agrônoma virtual do projeto. Pergunte sobre o diagnóstico e o plano, o planejamento de conteúdo, os concorrentes, a meta ou as próximas tarefas.","a"); };
+$("#fab").onclick=()=>{ $("#chat").classList.toggle("hidden"); if(!$("#msgs").children.length) msg("Oi! Sou a AntonIA, assistente de IA do projeto. Pergunte sobre o diagnóstico e o plano, o planejamento de conteúdo, os concorrentes, a meta ou as próximas tarefas.","a"); };
 $("#closeChat").onclick=()=>$("#chat").classList.add("hidden");
 $("#cf").onsubmit=e=>{ e.preventDefault(); perguntar($("#q").value); $("#q").value=""; };
 function falar(t){ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="pt-BR"; const v=speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang)&&/luciana|francisca|maria|camila|vit[oó]ria|feminin/i.test(v.name)); if(v) u.voice=v; speechSynthesis.speak(u); }
